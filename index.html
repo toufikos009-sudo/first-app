@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="description" content="Personal tracker for sport training, daily journaling, and habit building.">
+<title>LifePulse — Track. Reflect. Grow.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM & VARIABLES
+   ═══════════════════════════════════════════ */
+:root {
+  --bg-deep: #0a0a0f;
+  --bg-base: #111118;
+  --bg-card: rgba(255,255,255,0.04);
+  --bg-card-hover: rgba(255,255,255,0.07);
+  --bg-glass: rgba(255,255,255,0.06);
+  --border-subtle: rgba(255,255,255,0.08);
+  --border-focus: rgba(255,255,255,0.15);
+  --text-primary: #f0f0f5;
+  --text-secondary: #8a8a9a;
+  --text-muted: #55556a;
+  --accent-sport: #6c5ce7;
+  --accent-sport-glow: rgba(108,92,231,0.35);
+  --accent-journal: #00cec9;
+  --accent-journal-glow: rgba(0,206,201,0.35);
+  --accent-habit: #fdcb6e;
+  --accent-habit-glow: rgba(253,203,110,0.35);
+  --accent-danger: #ff6b6b;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.3);
+  --shadow-glow-sport: 0 0 30px var(--accent-sport-glow);
+  --shadow-glow-journal: 0 0 30px var(--accent-journal-glow);
+  --shadow-glow-habit: 0 0 30px var(--accent-habit-glow);
+  --transition-fast: 0.2s cubic-bezier(.4,0,.2,1);
+  --transition-smooth: 0.35s cubic-bezier(.4,0,.2,1);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ═══════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Ambient background blobs */
+body::before, body::after {
+  content: '';
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 0;
+}
+body::before {
+  width: 400px; height: 400px;
+  background: var(--accent-sport);
+  top: -100px; left: -100px;
+  animation: blobDrift1 20s ease-in-out infinite alternate;
+}
+body::after {
+  width: 350px; height: 350px;
+  background: var(--accent-journal);
+  bottom: 100px; right: -80px;
+  animation: blobDrift2 25s ease-in-out infinite alternate;
+}
+
+@keyframes blobDrift1 {
+  0% { transform: translate(0,0) scale(1); }
+  100% { transform: translate(60px,80px) scale(1.2); }
+}
+@keyframes blobDrift2 {
+  0% { transform: translate(0,0) scale(1); }
+  100% { transform: translate(-50px,-60px) scale(1.15); }
+}
+
+/* ═══════════════════════════════════════════
+   APP SHELL
+   ═══════════════════════════════════════════ */
+#app {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Header ─── */
+.app-header {
+  padding: 20px 20px 12px;
+  text-align: center;
+}
+.app-header h1 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, var(--accent-sport), var(--accent-journal), var(--accent-habit));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.app-header .date-display {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  font-weight: 400;
+}
+
+/* ─── Tab Content Area ─── */
+.tab-content-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 16px 110px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-panel {
+  display: none;
+  animation: fadeSlideIn 0.35s ease forwards;
+}
+.tab-panel.active {
+  display: block;
+}
+
+@keyframes fadeSlideIn {
+  0% { opacity: 0; transform: translateY(14px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── Bottom Tab Bar ─── */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10px 8px calc(10px + var(--safe-bottom));
+  background: rgba(14,14,22,0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-top: 1px solid var(--border-subtle);
+  z-index: 100;
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  transition: color var(--transition-fast), transform var(--transition-fast);
+  position: relative;
+}
+.tab-btn svg {
+  width: 24px; height: 24px;
+  stroke-width: 1.8;
+  transition: transform var(--transition-fast);
+}
+.tab-btn.active { color: var(--text-primary); }
+.tab-btn.active svg { transform: scale(1.12); }
+.tab-btn[data-tab="sport"].active { color: var(--accent-sport); }
+.tab-btn[data-tab="journal"].active { color: var(--accent-journal); }
+.tab-btn[data-tab="habits"].active { color: var(--accent-habit); }
+
+.tab-btn::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 28px;
+  height: 3px;
+  border-radius: 2px;
+  transition: transform var(--transition-smooth);
+}
+.tab-btn.active::after { transform: translateX(-50%) scaleX(1); }
+.tab-btn[data-tab="sport"].active::after { background: var(--accent-sport); box-shadow: var(--shadow-glow-sport); }
+.tab-btn[data-tab="journal"].active::after { background: var(--accent-journal); box-shadow: var(--shadow-glow-journal); }
+.tab-btn[data-tab="habits"].active::after { background: var(--accent-habit); box-shadow: var(--shadow-glow-habit); }
+
+/* ═══════════════════════════════════════════
+   SHARED COMPONENTS
+   ═══════════════════════════════════════════ */
+.section-title {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+  margin: 24px 0 12px 4px;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  margin-bottom: 12px;
+  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+}
+.card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-focus);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.card-subtitle {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+.card-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+}
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0);
+  transition: background var(--transition-fast);
+}
+.btn:active::after { background: rgba(255,255,255,0.1); }
+
+.btn-sport {
+  background: linear-gradient(135deg, var(--accent-sport), #8b7cf7);
+  color: #fff;
+  box-shadow: 0 4px 16px var(--accent-sport-glow);
+}
+.btn-journal {
+  background: linear-gradient(135deg, var(--accent-journal), #55efc4);
+  color: #0a0a0f;
+  box-shadow: 0 4px 16px var(--accent-journal-glow);
+}
+.btn-habit {
+  background: linear-gradient(135deg, var(--accent-habit), #ffeaa7);
+  color: #0a0a0f;
+  box-shadow: 0 4px 16px var(--accent-habit-glow);
+}
+.btn-ghost {
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+.btn-danger {
+  background: rgba(255,107,107,0.15);
+  color: var(--accent-danger);
+  border: 1px solid rgba(255,107,107,0.2);
+}
+.btn-sm { padding: 6px 14px; font-size: 0.78rem; border-radius: var(--radius-sm); }
+.btn-full { width: 100%; }
+
+/* Inputs */
+input[type="text"], input[type="number"], input[type="date"], input[type="time"],
+textarea, select {
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.04);
+}
+textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+select { cursor: pointer; }
+select option { background: var(--bg-base); color: var(--text-primary); }
+
+.form-group { margin-bottom: 14px; }
+.form-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Empty State */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+}
+.empty-state .empty-icon {
+  font-size: 2.5rem;
+  margin-bottom: 12px;
+  opacity: 0.4;
+}
+.empty-state p { font-size: 0.88rem; line-height: 1.5; }
+
+/* Modal / Overlay */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal-sheet {
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  width: 100%;
+  max-width: 480px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 8px 20px 28px;
+  animation: sheetSlideUp 0.35s cubic-bezier(.22,1,.36,1) forwards;
+}
+@keyframes sheetSlideUp {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
+
+.modal-handle {
+  width: 36px;
+  height: 4px;
+  background: var(--border-focus);
+  border-radius: 2px;
+  margin: 8px auto 18px;
+}
+.modal-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+/* Delete button on cards */
+.delete-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: color var(--transition-fast), background var(--transition-fast);
+  display: flex;
+  align-items: center;
+}
+.delete-btn:hover { color: var(--accent-danger); background: rgba(255,107,107,0.1); }
+.delete-btn svg { width: 16px; height: 16px; }
+
+/* Stat Pill */
+.stat-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255,255,255,0.05);
+  color: var(--text-secondary);
+}
+.stat-pill svg { width: 13px; height: 13px; }
+
+/* ═══════════════════════════════════════════
+   SPORT TAB
+   ═══════════════════════════════════════════ */
+.sport-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.sport-stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 14px 10px;
+  text-align: center;
+}
+.sport-stat-card .stat-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--accent-sport);
+  line-height: 1.1;
+}
+.sport-stat-card .stat-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.workout-card .exercise-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.exercise-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(108,92,231,0.06);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+}
+.exercise-item .ex-name { font-weight: 500; }
+.exercise-item .ex-detail { color: var(--text-secondary); font-size: 0.75rem; }
+
+/* ═══════════════════════════════════════════
+   JOURNAL TAB
+   ═══════════════════════════════════════════ */
+.mood-selector {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mood-btn {
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-glass);
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-family: inherit;
+}
+.mood-btn:hover { border-color: var(--accent-journal); }
+.mood-btn.selected {
+  background: rgba(0,206,201,0.15);
+  border-color: var(--accent-journal);
+  color: var(--accent-journal);
+}
+
+.journal-card .journal-text {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  margin-top: 8px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.journal-card .journal-mood {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(0,206,201,0.12);
+  color: var(--accent-journal);
+}
+
+/* ═══════════════════════════════════════════
+   HABITS TAB
+   ═══════════════════════════════════════════ */
+.habit-card {
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.habit-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-focus);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+.habit-check svg { width: 16px; height: 16px; opacity: 0; transform: scale(0.5); transition: all var(--transition-fast); }
+.habit-card.done .habit-check {
+  background: var(--accent-habit);
+  border-color: var(--accent-habit);
+  box-shadow: 0 0 12px var(--accent-habit-glow);
+}
+.habit-card.done .habit-check svg { opacity: 1; transform: scale(1); color: #0a0a0f; }
+
+.habit-info { flex: 1; min-width: 0; }
+.habit-name { font-size: 0.92rem; font-weight: 600; }
+.habit-card.done .habit-name { text-decoration: line-through; color: var(--text-muted); }
+.habit-streak {
+  font-size: 0.7rem;
+  color: var(--accent-habit);
+  font-weight: 700;
+  margin-top: 2px;
+}
+.habit-dots {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+.habit-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+}
+.habit-dot.filled {
+  background: var(--accent-habit);
+  box-shadow: 0 0 6px var(--accent-habit-glow);
+}
+
+.habit-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════ */
+@media (min-width: 500px) {
+  .tab-content-wrapper { padding: 0 24px 110px; }
+}
+
+/* Scrollbar */
+.tab-content-wrapper::-webkit-scrollbar { width: 4px; }
+.tab-content-wrapper::-webkit-scrollbar-track { background: transparent; }
+.tab-content-wrapper::-webkit-scrollbar-thumb { background: var(--border-subtle); border-radius: 2px; }
+
+/* Confetti burst for habit completion */
+@keyframes confettiBurst {
+  0% { transform: scale(0); opacity: 1; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.confetti-ring {
+  position: absolute;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--accent-habit);
+  animation: confettiBurst 0.5s ease-out forwards;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <!-- Header -->
+  <header class="app-header">
+    <h1>LifePulse</h1>
+    <div class="date-display" id="headerDate"></div>
+  </header>
+
+  <!-- Tab Content -->
+  <main class="tab-content-wrapper">
+
+    <!-- ═══ SPORT TAB ═══ -->
+    <section id="panel-sport" class="tab-panel active">
+      <div class="sport-stats-grid">
+        <div class="sport-stat-card">
+          <div class="stat-value" id="statWorkouts">0</div>
+          <div class="stat-label">This Week</div>
+        </div>
+        <div class="sport-stat-card">
+          <div class="stat-value" id="statTotalMin">0</div>
+          <div class="stat-label">Minutes</div>
+        </div>
+        <div class="sport-stat-card">
+          <div class="stat-value" id="statStreak">0</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+      </div>
+
+      <button class="btn btn-sport btn-full" id="btnAddWorkout" onclick="openWorkoutModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Log Workout
+      </button>
+
+      <div class="section-title">Recent Workouts</div>
+      <div id="workoutList"></div>
+    </section>
+
+    <!-- ═══ JOURNAL TAB ═══ -->
+    <section id="panel-journal" class="tab-panel">
+      <button class="btn btn-journal btn-full" id="btnAddEntry" onclick="openJournalModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Write Entry
+      </button>
+
+      <div class="section-title">Entries</div>
+      <div id="journalList"></div>
+    </section>
+
+    <!-- ═══ HABITS TAB ═══ -->
+    <section id="panel-habits" class="tab-panel">
+      <button class="btn btn-habit btn-full" id="btnAddHabit" onclick="openHabitModal()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Habit
+      </button>
+
+      <div class="section-title">Today's Habits</div>
+      <div id="habitList"></div>
+    </section>
+  </main>
+
+  <!-- Tab Bar -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="sport" id="tabBtnSport" onclick="switchTab('sport')">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-6-6 6 6 0 0 0-6 6c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M6.5 2C4 4 3 8 3 8"/><circle cx="17" cy="17" r="4"/><path d="M15 17h4"/><path d="M17 15v4"/></svg>
+      Training
+    </button>
+    <button class="tab-btn" data-tab="journal" id="tabBtnJournal" onclick="switchTab('journal')">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+      Journal
+    </button>
+    <button class="tab-btn" data-tab="habits" id="tabBtnHabits" onclick="switchTab('habits')">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      Habits
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MODALS
+     ═══════════════════════════════════════════ -->
+
+<!-- Workout Modal -->
+<div class="modal-overlay" id="workoutModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Log Workout</div>
+    <form id="workoutForm" onsubmit="saveWorkout(event)">
+      <div class="form-group">
+        <label class="form-label" for="workoutType">Type</label>
+        <select id="workoutType">
+          <option value="Strength">💪 Strength</option>
+          <option value="Cardio">🏃 Cardio</option>
+          <option value="HIIT">🔥 HIIT</option>
+          <option value="Yoga">🧘 Yoga</option>
+          <option value="Swimming">🏊 Swimming</option>
+          <option value="Cycling">🚴 Cycling</option>
+          <option value="Sports">⚽ Sports</option>
+          <option value="Other">🏋️ Other</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="workoutDuration">Duration (min)</label>
+          <input type="number" id="workoutDuration" min="1" max="600" placeholder="45" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="workoutIntensity">Intensity</label>
+          <select id="workoutIntensity">
+            <option value="Light">Light</option>
+            <option value="Moderate" selected>Moderate</option>
+            <option value="Hard">Hard</option>
+            <option value="Max">Max Effort</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" id="exerciseListContainer">
+        <label class="form-label">Exercises</label>
+        <div id="exerciseInputs"></div>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="addExerciseInput()">+ Add Exercise</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="workoutNotes">Notes</label>
+        <textarea id="workoutNotes" rows="2" placeholder="How did it feel?"></textarea>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="button" class="btn btn-ghost btn-full" onclick="closeModal('workoutModal')">Cancel</button>
+        <button type="submit" class="btn btn-sport btn-full">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Journal Modal -->
+<div class="modal-overlay" id="journalModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Entry</div>
+    <form id="journalForm" onsubmit="saveJournalEntry(event)">
+      <div class="form-group">
+        <label class="form-label">Mood</label>
+        <div class="mood-selector" id="moodSelector">
+          <button type="button" class="mood-btn" data-mood="😊 Great" onclick="selectMood(this)">😊 Great</button>
+          <button type="button" class="mood-btn" data-mood="🙂 Good" onclick="selectMood(this)">🙂 Good</button>
+          <button type="button" class="mood-btn" data-mood="😐 Okay" onclick="selectMood(this)">😐 Okay</button>
+          <button type="button" class="mood-btn" data-mood="😔 Low" onclick="selectMood(this)">😔 Low</button>
+          <button type="button" class="mood-btn" data-mood="😤 Stressed" onclick="selectMood(this)">😤 Stressed</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="journalTitle">Title</label>
+        <input type="text" id="journalTitle" placeholder="What's on your mind?" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="journalBody">Write freely…</label>
+        <textarea id="journalBody" rows="5" placeholder="Today I…" required></textarea>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="button" class="btn btn-ghost btn-full" onclick="closeModal('journalModal')">Cancel</button>
+        <button type="submit" class="btn btn-journal btn-full">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Habit Modal -->
+<div class="modal-overlay" id="habitModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Habit</div>
+    <form id="habitForm" onsubmit="saveHabit(event)">
+      <div class="form-group">
+        <label class="form-label" for="habitName">Habit Name</label>
+        <input type="text" id="habitName" placeholder="e.g. Meditate 10 min" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="habitIcon">Icon</label>
+        <select id="habitIcon">
+          <option value="🧘">🧘 Meditate</option>
+          <option value="📖">📖 Read</option>
+          <option value="💧">💧 Hydrate</option>
+          <option value="🏃">🏃 Exercise</option>
+          <option value="🥗">🥗 Eat Healthy</option>
+          <option value="😴">😴 Sleep Early</option>
+          <option value="📝">📝 Journal</option>
+          <option value="🧹">🧹 Clean</option>
+          <option value="💊">💊 Supplements</option>
+          <option value="⭐">⭐ Other</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="button" class="btn btn-ghost btn-full" onclick="closeModal('habitModal')">Cancel</button>
+        <button type="submit" class="btn btn-habit btn-full">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   DATA LAYER (localStorage)
+   ═══════════════════════════════════════════ */
+const KEYS = {
+  workouts: 'lp_workouts',
+  journal: 'lp_journal',
+  habits: 'lp_habits',
+  habitLogs: 'lp_habit_logs'
+};
+
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || []; }
+  catch { return []; }
+}
+function save(key, data) {
+  localStorage.setItem(key, JSON.stringify(data));
+}
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function formatDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+function formatTime(iso) {
+  const d = new Date(iso);
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+/* ═══════════════════════════════════════════
+   TAB NAVIGATION
+   ═══════════════════════════════════════════ */
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById(`panel-${tab}`).classList.add('active');
+  // Re-trigger animation
+  const panel = document.getElementById(`panel-${tab}`);
+  panel.style.animation = 'none';
+  panel.offsetHeight; // reflow
+  panel.style.animation = '';
+}
+
+/* ═══════════════════════════════════════════
+   MODALS
+   ═══════════════════════════════════════════ */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => {
+    if (e.target === m) closeModal(m.id);
+  });
+});
+
+/* ═══════════════════════════════════════════
+   SPORT TRAINING TRACKER
+   ═══════════════════════════════════════════ */
+let exerciseCount = 0;
+
+function openWorkoutModal() {
+  document.getElementById('workoutForm').reset();
+  document.getElementById('exerciseInputs').innerHTML = '';
+  exerciseCount = 0;
+  addExerciseInput();
+  openModal('workoutModal');
+}
+
+function addExerciseInput() {
+  exerciseCount++;
+  const div = document.createElement('div');
+  div.className = 'form-row';
+  div.style.marginBottom = '8px';
+  div.innerHTML = `
+    <input type="text" placeholder="Exercise name" class="ex-name-input">
+    <input type="text" placeholder="e.g. 3×12 or 5km" class="ex-detail-input">
+  `;
+  document.getElementById('exerciseInputs').appendChild(div);
+}
+
+function saveWorkout(e) {
+  e.preventDefault();
+  const exercises = [];
+  document.querySelectorAll('#exerciseInputs .form-row').forEach(row => {
+    const name = row.querySelector('.ex-name-input').value.trim();
+    const detail = row.querySelector('.ex-detail-input').value.trim();
+    if (name) exercises.push({ name, detail });
+  });
+
+  const workout = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    type: document.getElementById('workoutType').value,
+    duration: parseInt(document.getElementById('workoutDuration').value) || 0,
+    intensity: document.getElementById('workoutIntensity').value,
+    exercises,
+    notes: document.getElementById('workoutNotes').value.trim()
+  };
+
+  const workouts = load(KEYS.workouts);
+  workouts.unshift(workout);
+  save(KEYS.workouts, workouts);
+
+  closeModal('workoutModal');
+  renderWorkouts();
+  updateSportStats();
+}
+
+function deleteWorkout(id) {
+  let workouts = load(KEYS.workouts);
+  workouts = workouts.filter(w => w.id !== id);
+  save(KEYS.workouts, workouts);
+  renderWorkouts();
+  updateSportStats();
+}
+
+function renderWorkouts() {
+  const workouts = load(KEYS.workouts);
+  const container = document.getElementById('workoutList');
+
+  if (!workouts.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🏋️</div><p>No workouts yet.<br>Tap "Log Workout" to get started!</p></div>`;
+    return;
+  }
+
+  container.innerHTML = workouts.map(w => `
+    <div class="card workout-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">${getTypeEmoji(w.type)} ${w.type}</div>
+          <div class="card-meta">${formatDate(w.date)} · ${formatTime(w.date)}</div>
+        </div>
+        <button class="delete-btn" onclick="deleteWorkout(${w.id})" title="Delete">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+      <div class="stat-row">
+        <span class="stat-pill">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${w.duration} min
+        </span>
+        <span class="stat-pill">${getIntensityDots(w.intensity)} ${w.intensity}</span>
+      </div>
+      ${w.exercises.length ? `
+        <div class="exercise-list">
+          ${w.exercises.map(ex => `
+            <div class="exercise-item">
+              <span class="ex-name">${escapeHTML(ex.name)}</span>
+              <span class="ex-detail">${escapeHTML(ex.detail)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      ${w.notes ? `<p style="font-size:0.82rem;color:var(--text-muted);margin-top:10px;font-style:italic;">"${escapeHTML(w.notes)}"</p>` : ''}
+    </div>
+  `).join('');
+}
+
+function getTypeEmoji(type) {
+  const map = { Strength: '💪', Cardio: '🏃', HIIT: '🔥', Yoga: '🧘', Swimming: '🏊', Cycling: '🚴', Sports: '⚽', Other: '🏋️' };
+  return map[type] || '🏋️';
+}
+function getIntensityDots(intensity) {
+  const levels = { Light: '●○○○', Moderate: '●●○○', Hard: '●●●○', 'Max': '●●●●' };
+  return levels[intensity] || '●●○○';
+}
+
+function updateSportStats() {
+  const workouts = load(KEYS.workouts);
+  const now = new Date();
+  const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7);
+
+  const thisWeek = workouts.filter(w => new Date(w.date) >= weekAgo);
+  const totalMin = thisWeek.reduce((sum, w) => sum + (w.duration || 0), 0);
+
+  // Streak: consecutive days with at least one workout
+  const daysWithWorkouts = new Set(workouts.map(w => w.date.slice(0, 10)));
+  let streak = 0;
+  const d = new Date();
+  // Check today first, if not today check from yesterday
+  if (!daysWithWorkouts.has(d.toISOString().slice(0, 10))) {
+    d.setDate(d.getDate() - 1);
+  }
+  while (daysWithWorkouts.has(d.toISOString().slice(0, 10))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+
+  document.getElementById('statWorkouts').textContent = thisWeek.length;
+  document.getElementById('statTotalMin').textContent = totalMin;
+  document.getElementById('statStreak').textContent = streak;
+}
+
+/* ═══════════════════════════════════════════
+   DAILY JOURNAL
+   ═══════════════════════════════════════════ */
+let selectedMood = '';
+
+function openJournalModal() {
+  document.getElementById('journalForm').reset();
+  selectedMood = '';
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  openModal('journalModal');
+}
+
+function selectMood(btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMood = btn.dataset.mood;
+}
+
+function saveJournalEntry(e) {
+  e.preventDefault();
+  const entry = {
+    id: Date.now(),
+    date: new Date().toISOString(),
+    mood: selectedMood || '🙂 Good',
+    title: document.getElementById('journalTitle').value.trim(),
+    body: document.getElementById('journalBody').value.trim()
+  };
+
+  const journal = load(KEYS.journal);
+  journal.unshift(entry);
+  save(KEYS.journal, journal);
+
+  closeModal('journalModal');
+  renderJournal();
+}
+
+function deleteJournalEntry(id) {
+  let journal = load(KEYS.journal);
+  journal = journal.filter(j => j.id !== id);
+  save(KEYS.journal, journal);
+  renderJournal();
+}
+
+function renderJournal() {
+  const journal = load(KEYS.journal);
+  const container = document.getElementById('journalList');
+
+  if (!journal.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📝</div><p>Your journal is empty.<br>Start reflecting on your day!</p></div>`;
+    return;
+  }
+
+  container.innerHTML = journal.map(j => `
+    <div class="card journal-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">${escapeHTML(j.title)}</div>
+          <div class="card-meta">${formatDate(j.date)} · ${formatTime(j.date)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="journal-mood">${j.mood}</span>
+          <button class="delete-btn" onclick="deleteJournalEntry(${j.id})" title="Delete">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="journal-text">${escapeHTML(j.body)}</div>
+    </div>
+  `).join('');
+}
+
+/* ═══════════════════════════════════════════
+   HABIT TRACKER
+   ═══════════════════════════════════════════ */
+function openHabitModal() {
+  document.getElementById('habitForm').reset();
+  openModal('habitModal');
+}
+
+function saveHabit(e) {
+  e.preventDefault();
+  const habit = {
+    id: Date.now(),
+    name: document.getElementById('habitName').value.trim(),
+    icon: document.getElementById('habitIcon').value,
+    createdAt: new Date().toISOString()
+  };
+
+  const habits = load(KEYS.habits);
+  habits.push(habit);
+  save(KEYS.habits, habits);
+
+  closeModal('habitModal');
+  renderHabits();
+}
+
+function deleteHabit(id) {
+  let habits = load(KEYS.habits);
+  habits = habits.filter(h => h.id !== id);
+  save(KEYS.habits, habits);
+
+  // Also clean logs
+  let logs = load(KEYS.habitLogs);
+  logs = logs.filter(l => l.habitId !== id);
+  save(KEYS.habitLogs, logs);
+
+  renderHabits();
+}
+
+function toggleHabit(id) {
+  const today = todayStr();
+  let logs = load(KEYS.habitLogs);
+  const idx = logs.findIndex(l => l.habitId === id && l.date === today);
+
+  if (idx >= 0) {
+    logs.splice(idx, 1);
+  } else {
+    logs.push({ habitId: id, date: today });
+  }
+
+  save(KEYS.habitLogs, logs);
+  renderHabits();
+}
+
+function getHabitStreak(habitId) {
+  const logs = load(KEYS.habitLogs).filter(l => l.habitId === habitId);
+  const dates = new Set(logs.map(l => l.date));
+  let streak = 0;
+  const d = new Date();
+  if (!dates.has(d.toISOString().slice(0, 10))) {
+    d.setDate(d.getDate() - 1);
+  }
+  while (dates.has(d.toISOString().slice(0, 10))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+function getLast7Days(habitId) {
+  const logs = load(KEYS.habitLogs).filter(l => l.habitId === habitId);
+  const dates = new Set(logs.map(l => l.date));
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(dates.has(d.toISOString().slice(0, 10)));
+  }
+  return days;
+}
+
+function renderHabits() {
+  const habits = load(KEYS.habits);
+  const logs = load(KEYS.habitLogs);
+  const today = todayStr();
+  const container = document.getElementById('habitList');
+
+  if (!habits.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">✅</div><p>No habits yet.<br>Build your daily routine!</p></div>`;
+    return;
+  }
+
+  container.innerHTML = habits.map(h => {
+    const isDone = logs.some(l => l.habitId === h.id && l.date === today);
+    const streak = getHabitStreak(h.id);
+    const last7 = getLast7Days(h.id);
+
+    return `
+      <div class="card habit-card ${isDone ? 'done' : ''}" onclick="toggleHabit(${h.id})">
+        <div class="habit-check">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="habit-info">
+          <div class="habit-name">${h.icon} ${escapeHTML(h.name)}</div>
+          ${streak > 0 ? `<div class="habit-streak">🔥 ${streak} day streak</div>` : ''}
+          <div class="habit-dots">
+            ${last7.map(filled => `<div class="habit-dot ${filled ? 'filled' : ''}"></div>`).join('')}
+          </div>
+        </div>
+        <div class="habit-actions" onclick="event.stopPropagation()">
+          <button class="delete-btn" onclick="deleteHabit(${h.id})" title="Delete habit">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ═══════════════════════════════════════════
+   UTILITIES
+   ═══════════════════════════════════════════ */
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════ */
+function init() {
+  // Set header date
+  const now = new Date();
+  document.getElementById('headerDate').textContent = now.toLocaleDateString('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+  });
+
+  renderWorkouts();
+  updateSportStats();
+  renderJournal();
+  renderHabits();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
